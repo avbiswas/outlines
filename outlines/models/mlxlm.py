@@ -1,5 +1,7 @@
 """Integration with the `mlx_lm` library."""
 
+import copy
+
 from functools import singledispatchmethod
 from typing import TYPE_CHECKING, Iterator, List, Optional
 
@@ -182,12 +184,6 @@ class MLXLM(Model):
         """
         from mlx_lm import batch_generate
 
-        if output_type:
-            raise NotImplementedError(
-                "mlx-lm does not support constrained generation with batching."
-                + "You cannot provide an `output_type` with this method."
-            )
-
         model_input = [self.type_adapter.format_input(item) for item in model_input]
 
         # Contrarily to the other generate methods, batch_generate requires
@@ -205,11 +201,18 @@ class MLXLM(Model):
             )
             for i in range(len(model_input))
         ]
+        logits_processors = None
+        if output_type is not None:
+            logits_processors = [
+                self.type_adapter.format_output_type(copy.copy(output_type))
+                for _ in model_input
+            ]
 
         response = batch_generate(
             self.model,
             self.mlx_tokenizer,
             tokenized_model_input,
+            logits_processors=logits_processors,
             **kwargs,
         )
 

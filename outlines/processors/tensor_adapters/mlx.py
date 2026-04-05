@@ -11,11 +11,16 @@ class MLXTensorAdapter(TensorAdapter):
 
         self.mlx = mlx.core
 
+    def _as_array(self, tensor):
+        if isinstance(tensor, self.mlx.array):
+            return tensor
+        return self.mlx.array(tensor)
+
     def shape(self, tensor):
-        return tensor.shape
+        return self._as_array(tensor).shape
 
     def unsqueeze(self, tensor):
-        return self.mlx.expand_dims(tensor, 0)
+        return self.mlx.expand_dims(self._as_array(tensor), 0)
 
     def squeeze(self, tensor):
         if tensor.shape[0] == 1:
